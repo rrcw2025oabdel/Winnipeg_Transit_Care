@@ -1,15 +1,6 @@
 import type { BusRoute } from "../types/busRoutes";
 
-import { SampleBusRoutes } from "../data/busRoutes.testdata";
-
-let routes: BusRoute[] =
-  structuredClone(SampleBusRoutes);
-
-let nextId =
-  Math.max(
-    0,
-    ...routes.map((route) => route.id)
-  ) + 1;
+const API_URL = `${import.meta.env.VITE_API_BASE_URL}/api/v1/bus-routes`;
 
 const listeners = new Set<() => void>();
 
@@ -28,81 +19,91 @@ export const busRouteRepository = {
   },
 // Get all bus routes
   async getAll(): Promise<BusRoute[]> {
-    return structuredClone(routes);
+    const response = await fetch(`${API_URL}`);
+
+    if (!response.ok) {
+      throw new Error("Failed to fetch bus routes.");
+    }
+
+return response.json();
   },
 
-  // Get a bus route by its ID
+
+
+// Get a bus route by its ID
   async getById(
     id: number
   ): Promise<BusRoute | null> {
-    const route = routes.find(
-      (item) => item.id === id
-    );
+    const response = await fetch(`${API_URL}/${id}`);
 
-    return route
-      ? structuredClone(route)
-      : null;
+    if (!response.ok) {
+      throw new Error("Failed to fetch bus route.");
+    }
+
+    return response.json();
   },
+
 // Create a new bus route
   async create(
     input: Omit<BusRoute, "id">
   ): Promise<BusRoute> {
-    const route: BusRoute = {
-      ...input,
-      id: nextId++,
-    };
+    const { schedule, ...rest } = input;
+    const body = { ...rest, ...schedule };
+    const response = await fetch(`${API_URL}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
 
-    routes = [...routes, route];
+    if (!response.ok) {
+      throw new Error("Failed to create bus route.");
+    }
 
     notifyChanges();
 
-    return structuredClone(route);
+    return response.json();
   },
+
+
 // Update an existing bus route
   async update(
     id: number,
     input: Omit<BusRoute, "id">
   ): Promise<BusRoute> {
-    const existing = routes.find(
-      (item) => item.id === id
-    );
+    const { schedule, ...rest } = input;
+    const body = { ...rest, ...schedule };
 
-    if (!existing) {
-      throw new Error(
-        "Bus route not found."
-      );
+    const response = await fetch(`${API_URL}/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to update bus route.");
     }
-
-    const updated: BusRoute = {
-      ...input,
-      id,
-    };
-
-    routes = routes.map((route) =>
-      route.id === id
-        ? updated
-        : route
-    );
 
     notifyChanges();
 
-    return structuredClone(updated);
+    return response.json();
   },
+
 // Delete a bus route by its ID
-  async delete(id: number): Promise<boolean> {
-    const originalLength = routes.length;
+  async delete(id: number): Promise<void> {
+    const response = await fetch(`${API_URL}/${id}`, {
+      method: "DELETE",
+    });
 
-    routes = routes.filter(
-      (route) => route.id !== id
-    );
-
-    const removed =
-      routes.length < originalLength;
-
-    if (removed) {
-      notifyChanges();
+    if (!response.ok) {
+      throw new Error("Failed to delete bus route.");
     }
 
-    return removed;
+    notifyChanges();
+
+    return;
   },
 };
