@@ -13,26 +13,28 @@ import {
 } from "../validations/complaintSchema";
 
 import { validateRequest } from "../validate";
+import { requireAppUser } from "../middleware/requireAppUser";
 
 const router = Router();
 
-// Retrieving the complaints for a user: GET /?userId=1
+// All complaint endpoints require authentication.
+router.use(requireAppUser);
+
+// Retrieve complaints.
 router.get(
   "/",
   validateRequest(complaintQuerySchema, "query"),
   complaintController.getForUser
 );
 
-// Creating the complaint.
+// Create a complaint.
 router.post(
   "/",
   validateRequest(createComplaintSchema),
   complaintController.create
 );
 
-// Archiving or restoring a complaint: PATCH /:id
-// validateRequest keeps only the last validated data, so the ID is
-// validated first and then read from req.params in the controller.
+// Archive or restore a complaint.
 router.patch(
   "/:id",
   validateRequest(complaintParamsSchema, "params"),
@@ -40,7 +42,7 @@ router.patch(
   complaintController.setArchived
 );
 
-// Cancelling a complaint: DELETE /:id?userId=1
+// Cancel a complaint.
 router.delete(
   "/:id",
   validateRequest(complaintParamsSchema, "params"),
