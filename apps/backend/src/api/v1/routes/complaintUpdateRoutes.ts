@@ -6,26 +6,29 @@ import {
 } from "../controllers/complaintUpdateController";
 
 import {
-  complaintUpdateSchema,
   complaintUpdateQuerySchema,
 } from "../validations/complaintUpdateSchema";
 
 import { validateRequest } from "../validate";
+import { requireAppUser } from "../middleware/requireAppUser";
 
 const router = Router();
 
-// Retrieving complaint updates for a user.
+// All complaint update endpoints require authentication.
+router.use(requireAppUser);
+
+// Retrieve complaint updates for the authenticated user.
 router.get(
   "/",
   validateRequest(complaintUpdateQuerySchema, "query"),
   complaintUpdateController.getForUser
 );
 
-// Creating administrator feedback.
-router.post(
-  "/",
-  validateRequest(complaintUpdateSchema),
-  complaintUpdateController.create
-);
+// Creating complaint updates is restricted to administrators.
+router.post("/", (_req, res) => {
+  res.status(403).json({
+    message: "Administrator access required.",
+  });
+});
 
 export default router;

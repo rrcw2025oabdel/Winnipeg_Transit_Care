@@ -7,26 +7,22 @@ import {
 
 import type {
   CreateComplaintUpdate,
-  ComplaintUpdateQuery,
 } from "../validations/complaintUpdateSchema";
 
 export const complaintUpdateController = {
 
-  // GET complaint updates for a specific user.
+  // GET updates for the authenticated user's complaints.
   async getForUser(
     _req: Request,
     res: Response
   ): Promise<void> {
-
     try {
-      const { userId } =
-        res.locals.validatedData as ComplaintUpdateQuery;
+      const userId = res.locals.appUser.id;
 
       const updates =
         await complaintUpdateService.getForUser(userId);
 
       res.status(200).json(updates);
-
     } catch (error) {
       console.error(error);
 
@@ -36,12 +32,13 @@ export const complaintUpdateController = {
     }
   },
 
-  // POST a new complaint update.
+  // Existing administrator feedback functionality.
+  // The route remains disabled until admin authorization
+  // is implemented.
   async create(
     _req: Request,
     res: Response
   ): Promise<void> {
-
     try {
       const data =
         res.locals.validatedData as CreateComplaintUpdate;
@@ -53,12 +50,10 @@ export const complaintUpdateController = {
         res.status(404).json({
           message: "Complaint not found.",
         });
-
         return;
       }
 
       res.status(201).json(update);
-
     } catch (error) {
       console.error(error);
 

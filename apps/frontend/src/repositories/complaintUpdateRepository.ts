@@ -2,6 +2,7 @@ import type {
   ComplaintUpdate,
   CreateComplaintUpdate,
 } from "../types/complaintUpdate";
+import { authenticatedFetch } from "../config/session";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -28,7 +29,7 @@ export const complaintUpdateRepository = {
     userId: number
   ): Promise<ComplaintUpdate[]> {
 
-    const response = await fetch(
+    const response = await authenticatedFetch(
       `${API_BASE_URL}/api/v1/complaint-updates?userId=${userId}`
     );
 
@@ -46,7 +47,7 @@ export const complaintUpdateRepository = {
     input: CreateComplaintUpdate
   ): Promise<ComplaintUpdate> {
 
-    const response = await fetch(
+    const response = await authenticatedFetch(
       `${API_BASE_URL}/api/v1/complaint-updates`,
       {
         method: "POST",
