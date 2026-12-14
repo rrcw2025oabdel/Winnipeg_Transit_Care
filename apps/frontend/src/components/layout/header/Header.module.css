@@ -1,10 +1,58 @@
-header {
+
+.header {
   background-color: #003055;
   color: #ffffff;
   padding: 1.5rem;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
-header h1 {
+.header h1 {
   margin: 0;
+}
+
+.authActions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.signInButton,
+.signUpButton {
+  padding: 0.6rem 1.2rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.signInButton {
+  background-color: transparent;
+  color: #ffffff;
+  border: 1px solid #ffffff;
+}
+
+.signInButton:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.signUpButton {
+  background-color: #ffffff;
+  color: #003055;
+  border: 1px solid #ffffff;
+}
+
+.signUpButton:hover {
+  background-color: #e5e7eb;
+}
+
+@media (max-width: 600px) {
+  .header {
+    justify-content: center;
+    text-align: center;
+  }
 }
