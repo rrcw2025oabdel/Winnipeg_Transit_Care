@@ -20,6 +20,8 @@ model User {
   clerkId   String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  complaints Complaint[]
 }
 
 // Aubrey - Bus Route
@@ -60,8 +62,11 @@ model Complaint {
   archived    Boolean  @default(false)
   createdAt   DateTime @default(now())
 
+  user    User              @relation(fields: [userId], references: [id], onDelete: Restrict)
   route   BusRoute          @relation(fields: [routeId], references: [id])
   updates ComplaintUpdate[]
+
+  @@index([userId])
 }
 
 // Abdel - Complaint Update
