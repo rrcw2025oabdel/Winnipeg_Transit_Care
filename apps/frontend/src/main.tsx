@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { ClerkProvider } from "@clerk/react";
 
+import AppSessionProvider from "./context/AppSessionProvider";
+
 import "./index.css";
 import App from "./App.tsx";
 
@@ -18,7 +20,9 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
       <BrowserRouter>
-        <App />
+        <AppSessionProvider>
+          <App />
+        </AppSessionProvider>
       </BrowserRouter>
     </ClerkProvider>
   </StrictMode>

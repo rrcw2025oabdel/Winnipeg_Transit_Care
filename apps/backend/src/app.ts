@@ -2,7 +2,7 @@
 import express from "express";
 import cors from "cors";
 import { clerkMiddleware } from "@clerk/express";
-
+import { requireAppUser } from "./api/v1/middleware/requireAppUser";
 import corsOptions from "./config/cors";
 
 import complaintUpdateRoutes from "./api/v1/routes/complaintUpdateRoutes";
@@ -27,6 +27,15 @@ app.use(
     authorizedParties,
   })
 );
+// Retrieve the authenticated application user.
+app.get("/api/v1/users/me", requireAppUser, (_req, res) => {
+  const user = res.locals.appUser;
+
+  res.status(200).json({
+    id: user.id,
+    clerkId: user.clerkId,
+  });
+});
 
 // Complaint routes
 app.use("/api/v1/complaints", complaintRoutes);

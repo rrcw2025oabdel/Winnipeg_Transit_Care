@@ -1,4 +1,5 @@
 import type { Complaint, CreateComplaint } from "../types/complaint";
+import { authenticatedFetch } from "../config/session";
 
 const BASE_URL = `${import.meta.env.VITE_API_BASE_URL}/api/v1/complaints`;
 
@@ -19,13 +20,13 @@ export const complaintRepository = {
   },
 
   async getForUser(userId: number): Promise<Complaint[]> {
-    const response = await fetch(`${BASE_URL}?userId=${userId}`);
+    const response = await authenticatedFetch(`${BASE_URL}?userId=${userId}`);
     if (!response.ok) throw await readError(response, "Failed to retrieve complaints.");
     return response.json();
   },
 
   async create(input: CreateComplaint): Promise<Complaint> {
-    const response = await fetch(BASE_URL, {
+    const response = await authenticatedFetch(BASE_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
@@ -37,7 +38,7 @@ export const complaintRepository = {
   },
 
   async setArchived(complaintId: number, userId: number, archived: boolean): Promise<Complaint> {
-    const response = await fetch(`${BASE_URL}/${complaintId}`, {
+    const response = await authenticatedFetch(`${BASE_URL}/${complaintId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId, archived }),
@@ -49,7 +50,7 @@ export const complaintRepository = {
   },
 
   async delete(complaintId: number, userId: number): Promise<void> {
-    const response = await fetch(`${BASE_URL}/${complaintId}?userId=${userId}`, {
+    const response = await authenticatedFetch(`${BASE_URL}/${complaintId}?userId=${userId}`, {
       method: "DELETE",
     });
     if (!response.ok) throw await readError(response, "Failed to cancel complaint.");
