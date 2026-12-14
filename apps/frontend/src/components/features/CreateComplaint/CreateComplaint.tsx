@@ -5,7 +5,7 @@ import {
 
 import type { Complaint } from "../../../types/complaint";
 
-import { currentUserId } from "../../../config/session";
+import { useAppSession } from "../../../hooks/useAppSession";
 
 import { useComplaints } from "../../../hooks/useComplaints";
 import { useBusRoutes } from "../../../hooks/useBusRoutes";
@@ -21,7 +21,10 @@ import { complaintService } from "../../../services/complaintService";
  *
  * Draft fields, preview and feedback remain local UI state.
  */
+
 function CreateComplaint() {
+  const { userId: currentUserId } = useAppSession();
+
   const {
     complaints,
     loading: complaintsLoading,
@@ -33,6 +36,7 @@ function CreateComplaint() {
     loading: routesLoading,
     error: routesError,
   } = useBusRoutes();
+
 
   const {
     transitMessage,

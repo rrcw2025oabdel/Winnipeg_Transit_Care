@@ -1,7 +1,11 @@
+
 import {
   Routes,
   Route,
+  Navigate,
+  Outlet,
 } from "react-router-dom";
+import { useAuth } from "@clerk/react";
 
 import CreateComplaint from "./components/features/CreateComplaint/CreateComplaint";
 import ViewMyComplaints from "./components/features/ViewMyComplaints/ViewMyComplaints";
@@ -10,30 +14,42 @@ import Layout from "./components/layout/Layout";
 
 import "./App.css";
 
-// App component with routing
+function ProtectedRoute() {
+  const { isLoaded, isSignedIn } = useAuth();
+
+  if (!isLoaded) {
+    return <p>Loading authentication...</p>;
+  }
+
+  if (!isSignedIn) {
+    return <Navigate to="/routes" replace />;
+  }
+
+  return <Outlet />;
+}
+
 function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route
-          path="/"
-          element={<BusRoutes />}
-        />
+        <Route path="/" element={<BusRoutes />} />
 
         <Route
           path="/routes"
           element={<BusRoutes />}
         />
 
-        <Route
-          path="/complaints/new"
-          element={<CreateComplaint />}
-        />
+        <Route element={<ProtectedRoute />}>
+          <Route
+            path="/complaints/new"
+            element={<CreateComplaint />}
+          />
 
-        <Route
-          path="/complaints"
-          element={<ViewMyComplaints />}
-        />
+          <Route
+            path="/complaints"
+            element={<ViewMyComplaints />}
+          />
+        </Route>
       </Route>
     </Routes>
   );

@@ -3,7 +3,7 @@ import {
   type FormEvent,
 } from "react";
 
-import { currentUserId } from "../../../config/session";
+import { useAppSession } from "../../../hooks/useAppSession";
 
 import { complaintStatuses } from "../../../types/complaint";
 
@@ -20,7 +20,10 @@ import { complaintUpdateService } from "../../../services/complaintUpdateService
  *
  * This component manages form drafts and displayed feedback.
  */
+
 function AdminStatusForm() {
+  const { userId: currentUserId } = useAppSession();
+
   const {
     complaints,
     loading,
@@ -29,6 +32,7 @@ function AdminStatusForm() {
 
   const [selectedId, setSelectedId] =
     useState("");
+
 
   const [status, setStatus] =
     useState("");
