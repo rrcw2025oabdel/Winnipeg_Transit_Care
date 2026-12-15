@@ -26,13 +26,14 @@ app.use(
   })
 );
 
-// Retrieve the authenticated application user
+// Retrieve the authenticated application user.
 app.get("/api/v1/users/me", requireAppUser, (_req, res) => {
   const user = res.locals.appUser;
 
   res.status(200).json({
     id: user.id,
     clerkId: user.clerkId,
+    role: user.role,
   });
 });
 
