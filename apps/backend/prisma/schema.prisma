@@ -14,6 +14,17 @@ datasource db {
   directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
+// Team - Application User
+model User {
+  id           Int               @id @default(autoincrement())
+  clerkId      String            @unique
+  role         UserRole          @default(USER)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  complaints   Complaint[]
+  adminUpdates ComplaintUpdate[]
+}
+
 // Aubrey - Bus Route
 model BusRoute {
   id            Int     @id @default(autoincrement())
@@ -52,17 +63,29 @@ model Complaint {
   archived    Boolean  @default(false)
   createdAt   DateTime @default(now())
 
+  user    User              @relation(fields: [userId], references: [id], onDelete: Restrict)
   route   BusRoute          @relation(fields: [routeId], references: [id])
   updates ComplaintUpdate[]
+
+  @@index([userId])
 }
 
 // Abdel - Complaint Update
 model ComplaintUpdate {
   id          Int      @id @default(autoincrement())
   complaintId Int
+  adminId     Int?
   status      String
   adminNote   String
   createdAt   DateTime @default(now())
 
   complaint Complaint @relation(fields: [complaintId], references: [complaintId], onDelete: Cascade)
+  admin     User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([adminId])
+}
+
+enum UserRole {
+  USER
+  ADMIN
 }

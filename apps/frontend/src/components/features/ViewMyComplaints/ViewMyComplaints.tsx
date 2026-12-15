@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { currentUserId } from "../../../config/session";
+import { useAppSession } from "../../../hooks/useAppSession";
 import { complaintStatuses } from "../../../types/complaint";
 
 import { useComplaints } from "../../../hooks/useComplaints";
@@ -9,7 +9,7 @@ import { useTransitMessage } from "../../../hooks/useTransitMessage";
 
 import { complaintService } from "../../../services/complaintService";
 
-import AdminStatusForm from "./AdminStatusForm";
+//import AdminStatusForm from "./AdminStatusForm";
 
 import "./ViewMyComplaints.css";
 
@@ -22,7 +22,10 @@ import "./ViewMyComplaints.css";
  * Services handle business rules and repositories handle data.
  * Selected filters and displayed action errors remain local.
  */
+
 function MyComplaints() {
+  const { userId: currentUserId } = useAppSession();
+
   const {
     complaints,
     loading,
@@ -34,6 +37,7 @@ function MyComplaints() {
     loading: updatesLoading,
     error: updatesError,
   } = useComplaintUpdates(currentUserId);
+
 
   const {
     transitMessage,
@@ -302,7 +306,7 @@ function MyComplaints() {
         })}
       </ul>
 
-      <AdminStatusForm />
+      
 
       <div className="transit-message-box">
         <p>{transitMessage}</p>

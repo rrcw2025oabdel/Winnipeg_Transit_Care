@@ -1,24 +1,47 @@
+
 import { Router } from "express";
 
-import { busRouteController } from "../controllers/busRouteController";
-import { busRouteIdParams, busRouteBody, busRouteUpdateBody } from "../validations/busRoutesSchema";
+import {
+  busRouteController,
+} from "../controllers/busRouteController";
+
+import {
+  busRouteIdParams,
+} from "../validations/busRoutesSchema";
+
 import { validateRequest } from "../validate";
+import { requireAppUser } from "../middleware/requireAppUser";
+import { requireAdmin } from "../middleware/requireAdmin";
 
 const router = Router();
 
-// GET all bus routes.
+// Public: GET all bus routes.
 router.get("/", busRouteController.getAll);
 
-// GET a bus route by ID.
-router.get("/:id", validateRequest(busRouteIdParams, "params"), busRouteController.getById);
+// Public: GET a bus route by ID.
+router.get(
+  "/:id",
+  validateRequest(busRouteIdParams, "params"),
+  busRouteController.getById
+);
 
-// POST a new bus route.
-router.post("/", validateRequest(busRouteBody), busRouteController.create);
+// Administrative modifications are temporarily disabled.
+router.post("/", requireAppUser, requireAdmin, (_req, res) => {
+  res.status(403).json({
+    message: "Administrator access required.",
+  });
+});
 
-// PUT update a bus route by ID.
-router.put("/:id", validateRequest(busRouteIdParams, "params"), validateRequest(busRouteUpdateBody), busRouteController.update);
+router.put("/:id", requireAppUser, requireAdmin, (_req, res) => {
+  res.status(403).json({
+    message: "Administrator access required.",
+  });
+});
 
-// DELETE a bus route by ID.
-router.delete("/:id", validateRequest(busRouteIdParams, "params"), busRouteController.delete);
+router.delete("/:id", requireAppUser, requireAdmin, (_req, res) => {
+  res.status(403).json({
+    message: "Administrator access required.",
+  });
+});
 
 export default router;
