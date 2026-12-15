@@ -16,11 +16,11 @@ datasource db {
 
 // Team - Application User
 model User {
-  id        Int      @id @default(autoincrement())
-  clerkId   String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
+  id         Int         @id @default(autoincrement())
+  clerkId    String      @unique
+  role       UserRole    @default(USER)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
   complaints Complaint[]
 }
 
@@ -78,4 +78,9 @@ model ComplaintUpdate {
   createdAt   DateTime @default(now())
 
   complaint Complaint @relation(fields: [complaintId], references: [complaintId], onDelete: Cascade)
+}
+
+enum UserRole {
+  USER
+  ADMIN
 }
