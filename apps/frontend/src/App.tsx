@@ -5,11 +5,14 @@ import {
   Navigate,
   Outlet,
 } from "react-router-dom";
+
 import { useAuth } from "@clerk/react";
 
 import CreateComplaint from "./components/features/CreateComplaint/CreateComplaint";
 import ViewMyComplaints from "./components/features/ViewMyComplaints/ViewMyComplaints";
 import BusRoutes from "./components/features/busroutes/busRoutes";
+import AdminDashboard from "./components/features/AdminDashboard/AdminDashboard";
+import AdminRoute from "./components/auth/AdminRoute";
 import Layout from "./components/layout/Layout";
 
 import "./App.css";
@@ -49,6 +52,13 @@ function App() {
             path="/complaints"
             element={<ViewMyComplaints />}
           />
+
+          <Route element={<AdminRoute />}>
+            <Route
+              path="/admin"
+              element={<AdminDashboard />}
+            />
+          </Route>
         </Route>
       </Route>
     </Routes>
