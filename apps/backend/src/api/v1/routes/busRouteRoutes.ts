@@ -11,6 +11,7 @@ import {
 
 import { validateRequest } from "../validate";
 import { requireAppUser } from "../middleware/requireAppUser";
+import { requireAdmin } from "../middleware/requireAdmin";
 
 const router = Router();
 
@@ -25,19 +26,19 @@ router.get(
 );
 
 // Administrative modifications are temporarily disabled.
-router.post("/", requireAppUser, (_req, res) => {
+router.post("/", requireAppUser, requireAdmin, (_req, res) => {
   res.status(403).json({
     message: "Administrator access required.",
   });
 });
 
-router.put("/:id", requireAppUser, (_req, res) => {
+router.put("/:id", requireAppUser, requireAdmin, (_req, res) => {
   res.status(403).json({
     message: "Administrator access required.",
   });
 });
 
-router.delete("/:id", requireAppUser, (_req, res) => {
+router.delete("/:id", requireAppUser, requireAdmin, (_req, res) => {
   res.status(403).json({
     message: "Administrator access required.",
   });

@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 
 import type { BusRoute } from "../../../types/busRoutes";
 import { useBusRoutes } from "../../../hooks/useBusRoutes";
 import { useTransitMessage } from "../../../hooks/useTransitMessage";
 import { busRouteService } from "../../../services/busRouteService";
+import { useAuth, SignInButton } from "@clerk/react";
 
 import "./busRoutes.css";
+
 
 const emptyForm = {
   routeNumber: "",
@@ -20,6 +22,8 @@ const emptyForm = {
 };
 
 function BusRoutes() {
+  const { isSignedIn } = useAuth();
+  const isAdmin = isSignedIn;
   const {
     routes,
     loading,
@@ -40,6 +44,12 @@ function BusRoutes() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (!isSignedIn) {
+      setFavourites([]);
+    }
+    }, [isSignedIn]);
+
   // Update a form field
   function handleChange(
     field: keyof typeof emptyForm,
@@ -52,13 +62,16 @@ function BusRoutes() {
   }
 
   // Add or remove a favourite route
-  function toggleFavourite(id: number) {
-    setFavourites((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id]
-    );
-  }
+function toggleFavourite(id: number) {
+  if (!isSignedIn) return;
+
+  setFavourites((current) =>
+    current.includes(id)
+      ? current.filter((item) => item !== id)
+      : [...current, id]
+  );
+}
+    
 
   // Populate the form with the selected route
   function editRoute(route: BusRoute) {
@@ -256,6 +269,16 @@ function BusRoutes() {
         View Winnipeg Transit Bus Routes.
         Schedule data is for classroom testing.
       </p>
+      
+      {!isSignedIn && (
+        <p className="login-prompt">
+          <SignInButton mode="modal">
+            <button type="button" className="route-btn route-btn-secondary">
+              Log In
+            </button>
+          </SignInButton>
+        </p>
+      )}
 
       {loading && <p>Loading routes...</p>}
 
@@ -289,6 +312,8 @@ function BusRoutes() {
 
       {/* Add and edit route form */}
 
+
+    {isAdmin && ( 
       <div className="add-route" id="route-form">
 
         <h3>
@@ -487,8 +512,9 @@ function BusRoutes() {
 
         </form>
       </div>
-
-      {/* Bus route cards */}
+    )}
+     
+     {/* Bus route cards */}
 
       <ul className="route-list">
 
@@ -499,6 +525,7 @@ function BusRoutes() {
             <li key={route.id} className="route-card">
 
               <h3>
+              {isSignedIn && (
                 <button
                   type="button"
                   className="favourite-button"
@@ -508,10 +535,11 @@ function BusRoutes() {
                       ? `Remove ${route.routeNumber} from favourites`
                       : `Add ${route.routeNumber} to favourites`
                   }
-                  onClick={() => toggleFavourite(route.id)}
+                  onClick={() => void toggleFavourite(route.id)}
                 >
                   {isFavourite ? "★" : "☆"}
                 </button>
+              )}
 
                 {route.routeNumber} — {route.routeName}
               </h3>
@@ -552,6 +580,7 @@ function BusRoutes() {
                   : "No stops assigned"}
               </p>
 
+            {isAdmin && (
               <div className="route-actions">
 
                 <button
@@ -581,7 +610,7 @@ function BusRoutes() {
                 </button>
 
               </div>
-
+              )}
             </li>
           );
         })}
