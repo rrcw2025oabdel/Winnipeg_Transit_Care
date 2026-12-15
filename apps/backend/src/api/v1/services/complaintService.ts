@@ -1,4 +1,3 @@
-
 import prisma from "../../../config/prisma";
 
 import type {
@@ -28,6 +27,16 @@ function toResponse<
 }
 
 export const complaintService = {
+
+  // Retrieve all complaints for administrators.
+  async getAllForAdmin() {
+    const complaints = await prisma.complaint.findMany({
+      include: withRoute,
+      orderBy: { complaintId: "desc" },
+    });
+
+    return complaints.map(toResponse);
+  },
 
   // Retrieving the complaints owned by a user.
   async getForUser(userId: number) {
