@@ -1,10 +1,9 @@
-
 import express from "express";
 import cors from "cors";
 import { clerkMiddleware } from "@clerk/express";
 import { requireAppUser } from "./api/v1/middleware/requireAppUser";
+import { requireAdmin } from "./api/v1/middleware/requireAdmin";
 import corsOptions from "./config/cors";
-
 import complaintUpdateRoutes from "./api/v1/routes/complaintUpdateRoutes";
 import busRouteRoutes from "./api/v1/routes/busRouteRoutes";
 import complaintRoutes from "./api/v1/routes/complaintRoutes";
@@ -27,7 +26,8 @@ app.use(
     authorizedParties,
   })
 );
-// Retrieve the authenticated application user.
+
+// Retrieve the authenticated application user
 app.get("/api/v1/users/me", requireAppUser, (_req, res) => {
   const user = res.locals.appUser;
 
@@ -36,6 +36,22 @@ app.get("/api/v1/users/me", requireAppUser, (_req, res) => {
     clerkId: user.clerkId,
   });
 });
+
+// Verify administrator authorization
+app.get(
+  "/api/v1/admin/check",
+  requireAppUser,
+  requireAdmin,
+  (_req, res) => {
+    const user = res.locals.appUser;
+
+    res.status(200).json({
+      message: "Administrator access granted",
+      userId: user.id,
+      role: user.role,
+    });
+  }
+);
 
 // Complaint routes
 app.use("/api/v1/complaints", complaintRoutes);
