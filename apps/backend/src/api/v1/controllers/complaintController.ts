@@ -1,4 +1,3 @@
-
 import type { Request, Response } from "express";
 
 import {
@@ -11,6 +10,25 @@ import type {
 } from "../validations/complaintSchema";
 
 export const complaintController = {
+
+  // GET all complaints for administrators.
+  async getAllForAdmin(
+    _req: Request,
+    res: Response
+  ): Promise<void> {
+    try {
+      const complaints =
+        await complaintService.getAllForAdmin();
+
+      res.status(200).json(complaints);
+    } catch (error) {
+      console.error(error);
+
+      res.status(500).json({
+        message: "Failed to retrieve complaints.",
+      });
+    }
+  },
 
   // GET complaints for the authenticated user.
   async getForUser(
