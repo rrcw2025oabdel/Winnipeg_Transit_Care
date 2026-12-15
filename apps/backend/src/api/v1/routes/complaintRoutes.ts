@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 
 import {
@@ -12,15 +11,23 @@ import {
   complaintParamsSchema,
 } from "../validations/complaintSchema";
 
-import { validateRequest } from "../validate";
+import { requireAdmin } from "../middleware/requireAdmin";
 import { requireAppUser } from "../middleware/requireAppUser";
+import { validateRequest } from "../validate";
 
 const router = Router();
 
 // All complaint endpoints require authentication.
 router.use(requireAppUser);
 
-// Retrieve complaints.
+// Retrieve all complaints for administrators.
+router.get(
+  "/admin",
+  requireAdmin,
+  complaintController.getAllForAdmin
+);
+
+// Retrieve complaints owned by the authenticated user.
 router.get(
   "/",
   validateRequest(complaintQuerySchema, "query"),

@@ -1,4 +1,3 @@
-
 import type { Request, Response } from "express";
 
 import {
@@ -32,9 +31,28 @@ export const complaintUpdateController = {
     }
   },
 
-  // Existing administrator feedback functionality.
-  // The route remains disabled until admin authorization
-  // is implemented.
+  // GET feedback submitted by the authenticated admin.
+  async getForAdmin(
+    _req: Request,
+    res: Response
+  ): Promise<void> {
+    try {
+      const adminId = res.locals.appUser.id;
+
+      const updates =
+        await complaintUpdateService.getForAdmin(adminId);
+
+      res.status(200).json(updates);
+    } catch (error) {
+      console.error(error);
+
+      res.status(500).json({
+        message: "Failed to retrieve administrator feedback.",
+      });
+    }
+  },
+
+  // POST administrator feedback.
   async create(
     _req: Request,
     res: Response
@@ -43,8 +61,13 @@ export const complaintUpdateController = {
       const data =
         res.locals.validatedData as CreateComplaintUpdate;
 
+      const adminId = res.locals.appUser.id;
+
       const update =
-        await complaintUpdateService.create(data);
+        await complaintUpdateService.create(
+          data,
+          adminId
+        );
 
       if (!update) {
         res.status(404).json({
