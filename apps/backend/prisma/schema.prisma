@@ -16,13 +16,14 @@ datasource db {
 
 // Team - Application User
 model User {
-  id           Int               @id @default(autoincrement())
-  clerkId      String            @unique
-  role         UserRole          @default(USER)
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
-  complaints   Complaint[]
-  adminUpdates ComplaintUpdate[]
+  id              Int               @id @default(autoincrement())
+  clerkId         String            @unique
+  role            UserRole          @default(USER)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  complaints      Complaint[]
+  adminUpdates    ComplaintUpdate[]
+  complaintDrafts ComplaintDraft[]
 }
 
 // Aubrey - Bus Route
@@ -38,8 +39,8 @@ model BusRoute {
   weekend       String
   time          String
 
-  stops      BusStop[]
-  complaints Complaint[]
+  stops           BusStop[]
+  complaints      Complaint[]
   complaintDrafts ComplaintDraft[]
 }
 
@@ -52,6 +53,16 @@ model BusStop {
   route BusRoute @relation(fields: [routeId], references: [id])
 
   @@unique([routeId, busStopNumber])
+}
+
+// Aubrey - Favourite routes
+model Favourite {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  routeId   Int
+  createdAt DateTime @default(now())
+
+  @@unique([userId, routeId])
 }
 
 // Keith - Complaint
@@ -68,6 +79,22 @@ model Complaint {
   user    User              @relation(fields: [userId], references: [id], onDelete: Restrict)
   route   BusRoute          @relation(fields: [routeId], references: [id])
   updates ComplaintUpdate[]
+
+  @@index([userId])
+}
+
+// Keith - Saved complaint drafts
+model ComplaintDraft {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  routeId     Int?
+  title       String   @default("")
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  route BusRoute? @relation(fields: [routeId], references: [id], onDelete: SetNull)
 
   @@index([userId])
 }

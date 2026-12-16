@@ -83,7 +83,7 @@ function CreateComplaint() {
 
   const routeId = routes.some((r) => r.id === selectedRouteId)
     ? selectedRouteId!
-    : routes[0]?.id;
+    : undefined;
 
   const routeLabel = routes.find((r) => r.id === routeId);
 
@@ -319,12 +319,13 @@ function CreateComplaint() {
             value={routeId ?? ""}
             onChange={(event) =>
               setSelectedRouteId(
-                Number(event.target.value)
+                event.target.value === "" ? null : Number(event.target.value)
               )
             }
             disabled={routesLoading}
             required
           >
+            <option value="">Select a route</option>
             {routes.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.routeNumber} - {r.routeName}
@@ -397,7 +398,7 @@ function CreateComplaint() {
           <strong>Route:</strong>{" "}
           {routeLabel
             ? `${routeLabel.routeNumber} - ${routeLabel.routeName}`
-            : "No routes available"}
+            : "No route selected"}
         </p>
 
         <p>

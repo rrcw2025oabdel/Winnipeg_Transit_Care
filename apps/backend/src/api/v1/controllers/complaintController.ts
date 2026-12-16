@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import type { Request, Response, NextFunction } from "express";
 
 import {
   complaintService,
@@ -11,6 +11,95 @@ import type {
 } from "../validations/complaintSchema";
 
 export const complaintController = {
+
+  // GET the authenticated user's saved drafts.
+  async getDrafts(_req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const drafts = await complaintService.getDrafts(res.locals.appUser.id);
+      res.status(200).json(drafts);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // POST a new draft owned by the authenticated user.
+  async createDraft(_req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await complaintService.createDraft(
+        res.locals.appUser.id,
+        res.locals.validatedData as SaveComplaintDraft
+      );
+      if (result.kind === "invalidRoute") {
+        res.status(400).json({ message: "Selected bus route does not exist." });
+        return;
+      }
+      res.status(201).json(result.draft);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // PUT changes to an existing draft.
+  async updateDraft(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await complaintService.updateDraft(
+        Number(req.params.id),
+        res.locals.appUser.id,
+        res.locals.validatedData as SaveComplaintDraft
+      );
+      if (result.kind === "invalidRoute") {
+        res.status(400).json({ message: "Selected bus route does not exist." });
+        return;
+      }
+      if (result.kind === "notFound") {
+        res.status(404).json({ message: "Draft not found." });
+        return;
+      }
+      res.status(200).json(result.draft);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // DELETE a draft belonging to the authenticated user.
+  async removeDraft(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const removed = await complaintService.removeDraft(
+        Number(req.params.id), res.locals.appUser.id
+      );
+      if (!removed) {
+        res.status(404).json({ message: "Draft not found." });
+        return;
+      }
+      res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // POST a saved draft as a real complaint.
+  async submitDraft(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await complaintService.submitDraft(
+        Number(req.params.id), res.locals.appUser.id
+      );
+      if (result.kind === "notFound") {
+        res.status(404).json({ message: "Draft not found." });
+        return;
+      }
+      if (result.kind === "incomplete") {
+        res.status(400).json({ message: "Select a route and complete the title and description before submitting." });
+        return;
+      }
+      if (result.kind === "changed") {
+        res.status(409).json({ message: "The draft has changed. Refresh and try again." });
+        return;
+      }
+      res.status(201).json(result.complaint);
+    } catch (error) {
+      next(error);
+    }
+  },
 
   // GET all complaints for administrators.
   async getAllForAdmin(

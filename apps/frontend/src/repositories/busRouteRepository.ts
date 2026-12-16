@@ -1,4 +1,5 @@
 import type { BusRoute } from "../types/busRoutes";
+import { authenticatedFetch } from "../config/session";
 
 const API_URL = `${import.meta.env.VITE_API_BASE_URL}/api/v1/bus-routes`;
 
@@ -48,8 +49,8 @@ return response.json();
     input: Omit<BusRoute, "id">
   ): Promise<BusRoute> {
     const { schedule, ...rest } = input;
-    const body = { ...rest, ...schedule };
-    const response = await fetch(`${API_URL}`, {
+    const body = { ...rest, ...schedule, busNumber: rest.busNumber || null, neighbourhood: rest.neighbourhood || null };
+    const response = await authenticatedFetch(`${API_URL}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -58,7 +59,8 @@ return response.json();
     });
 
     if (!response.ok) {
-      throw new Error("Failed to create bus route.");
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.message || "Failed to create bus route.");
     }
 
     notifyChanges();
@@ -73,9 +75,9 @@ return response.json();
     input: Omit<BusRoute, "id">
   ): Promise<BusRoute> {
     const { schedule, ...rest } = input;
-    const body = { ...rest, ...schedule };
+    const body = { ...rest, ...schedule, busNumber: rest.busNumber || null, neighbourhood: rest.neighbourhood || null };
 
-    const response = await fetch(`${API_URL}/${id}`, {
+    const response = await authenticatedFetch(`${API_URL}/${id}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -84,7 +86,8 @@ return response.json();
     });
 
     if (!response.ok) {
-      throw new Error("Failed to update bus route.");
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.message || "Failed to update bus route.");
     }
 
     notifyChanges();
@@ -94,12 +97,13 @@ return response.json();
 
 // Delete a bus route by its ID
   async delete(id: number): Promise<void> {
-    const response = await fetch(`${API_URL}/${id}`, {
+    const response = await authenticatedFetch(`${API_URL}/${id}`, {
       method: "DELETE",
     });
 
     if (!response.ok) {
-      throw new Error("Failed to delete bus route.");
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.message || "Failed to delete bus route.");
     }
 
     notifyChanges();
