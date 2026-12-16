@@ -1,35 +1,36 @@
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useAuth } from "@clerk/react";
 
 import {
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
-
-import { useAuth } from "@clerk/react";
+  AppSessionContext,
+  type UserRole,
+} from "./AppSessionContext";
 
 import {
   authenticatedFetch,
   setTokenProvider,
 } from "../config/session";
 
-import { AppSessionContext } from "./AppSessionContext";
-
-interface AppUser {
+interface ApplicationUser {
   id: number;
   clerkId: string;
+  role: UserRole;
 }
 
 interface SessionState {
   clerkId: string;
-  user: AppUser | null;
+  user: ApplicationUser | null;
   error: string;
+}
+
+interface AppSessionProviderProps {
+  children: ReactNode;
 }
 
 export default function AppSessionProvider({
   children,
-}: {
-  children: ReactNode;
-}) {
+}: AppSessionProviderProps) {
   const {
     isLoaded,
     isSignedIn,
@@ -41,13 +42,15 @@ export default function AppSessionProvider({
     useState<SessionState | null>(null);
 
   useEffect(() => {
-    let active = true;
-
     if (!isLoaded || !isSignedIn || !clerkId) {
       setTokenProvider(null);
+      setSession(null);
       return;
     }
 
+    let active = true;
+
+    setSession(null);
     setTokenProvider(() => getToken());
 
     async function loadUser() {
@@ -57,29 +60,28 @@ export default function AppSessionProvider({
         );
 
         if (!response.ok) {
-          throw new Error(
-            "Unable to load application user."
-          );
+          throw new Error("Unable to load application user.");
         }
 
-        const user: AppUser = await response.json();
+        const user: ApplicationUser =
+          await response.json();
 
-        if (active && clerkId) {
+        if (active) {
           setSession({
-            clerkId,
+            clerkId: clerkId!,
             user,
             error: "",
           });
         }
-      } catch (cause) {
-        if (active && clerkId) {
+      } catch (error) {
+        if (active) {
           setSession({
-            clerkId,
+            clerkId: clerkId!,
             user: null,
             error:
-              cause instanceof Error
-                ? cause.message
-                : "Unable to initialize session.",
+              error instanceof Error
+                ? error.message
+                : "Unable to load application user.",
           });
         }
       }
@@ -97,7 +99,7 @@ export default function AppSessionProvider({
     return <p>Loading authentication...</p>;
   }
 
-  if (!isSignedIn) {
+  if (!isSignedIn || !clerkId) {
     return (
       <AppSessionContext.Provider value={null}>
         {children}
@@ -106,13 +108,13 @@ export default function AppSessionProvider({
   }
 
   if (!session || session.clerkId !== clerkId) {
-    return <p>Loading your account...</p>;
+    return <p>Loading application user...</p>;
   }
 
   if (session.error || !session.user) {
     return (
       <p role="alert">
-        {session.error || "Unable to load account."}
+        {session.error || "Unable to load application user."}
       </p>
     );
   }
@@ -120,7 +122,11 @@ export default function AppSessionProvider({
   return (
     <AppSessionContext.Provider
       key={clerkId}
-      value={{ userId: session.user.id }}
+      value={{
+        userId: session.user.id,
+        role: session.user.role,
+        isAdmin: session.user.role === "ADMIN",
+      }}
     >
       {children}
     </AppSessionContext.Provider>

@@ -1,0 +1,206 @@
+[1mdiff --git a/apps/backend/prisma/migrations/20261215163808_associate_updates_with_admin/migration.sql b/apps/backend/prisma/migrations/20261215163808_associate_updates_with_admin/migration.sql[m
+[1mnew file mode 100644[m
+[1mindex 0000000..8825416[m
+[1m--- /dev/null[m
+[1m+++ b/apps/backend/prisma/migrations/20261215163808_associate_updates_with_admin/migration.sql[m
+[36m@@ -0,0 +1,8 @@[m
+[32m+[m[32m-- AlterTable[m
+[32m+[m[32mALTER TABLE "ComplaintUpdate" ADD COLUMN     "adminId" INTEGER;[m
+[32m+[m
+[32m+[m[32m-- CreateIndex[m
+[32m+[m[32mCREATE INDEX "ComplaintUpdate_adminId_idx" ON "ComplaintUpdate"("adminId");[m
+[32m+[m
+[32m+[m[32m-- AddForeignKey[m
+[32m+[m[32mALTER TABLE "ComplaintUpdate" ADD CONSTRAINT "ComplaintUpdate_adminId_fkey" FOREIGN KEY ("adminId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;[m
+[1mdiff --git a/apps/backend/prisma/schema.prisma b/apps/backend/prisma/schema.prisma[m
+[1mindex f86977a..f2a4814 100644[m
+[1m--- a/apps/backend/prisma/schema.prisma[m
+[1m+++ b/apps/backend/prisma/schema.prisma[m
+[36m@@ -16,12 +16,13 @@[m [mdatasource db {[m
+ [m
+ // Team - Application User[m
+ model User {[m
+[31m-  id         Int         @id @default(autoincrement())[m
+[31m-  clerkId    String      @unique[m
+[31m-  role       UserRole    @default(USER)[m
+[31m-  createdAt  DateTime    @default(now())[m
+[31m-  updatedAt  DateTime    @updatedAt[m
+[31m-  complaints Complaint[][m
+[32m+[m[32m  id           Int               @id @default(autoincrement())[m
+[32m+[m[32m  clerkId      String            @unique[m
+[32m+[m[32m  role         UserRole          @default(USER)[m
+[32m+[m[32m  createdAt    DateTime          @default(now())[m
+[32m+[m[32m  updatedAt    DateTime          @updatedAt[m
+[32m+[m[32m  complaints   Complaint[][m
+[32m+[m[32m  adminUpdates ComplaintUpdate[][m
+ }[m
+ [m
+ // Aubrey - Bus Route[m
+[36m@@ -73,11 +74,15 @@[m [mmodel Complaint {[m
+ model ComplaintUpdate {[m
+   id          Int      @id @default(autoincrement())[m
+   complaintId Int[m
+[32m+[m[32m  adminId     Int?[m
+   status      String[m
+   adminNote   String[m
+   createdAt   DateTime @default(now())[m
+ [m
+   complaint Complaint @relation(fields: [complaintId], references: [complaintId], onDelete: Cascade)[m
+[32m+[m[32m  admin     User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)[m
+[32m+[m
+[32m+[m[32m  @@index([adminId])[m
+ }[m
+ [m
+ enum UserRole {[m
+[1mdiff --git a/apps/backend/src/api/v1/controllers/complaintController.ts b/apps/backend/src/api/v1/controllers/complaintController.ts[m
+[1mindex 570f160..78288c4 100644[m
+[1m--- a/apps/backend/src/api/v1/controllers/complaintController.ts[m
+[1m+++ b/apps/backend/src/api/v1/controllers/complaintController.ts[m
+[36m@@ -1,4 +1,3 @@[m
+[31m-[m
+ import type { Request, Response } from "express";[m
+ [m
+ import {[m
+[36m@@ -12,6 +11,25 @@[m [mimport type {[m
+ [m
+ export const complaintController = {[m
+ [m
+[32m+[m[32m  // GET all complaints for administrators.[m
+[32m+[m[32m  async getAllForAdmin([m
+[32m+[m[32m    _req: Request,[m
+[32m+[m[32m    res: Response[m
+[32m+[m[32m  ): Promise<void> {[m
+[32m+[m[32m    try {[m
+[32m+[m[32m      const complaints =[m
+[32m+[m[32m        await complaintService.getAllForAdmin();[m
+[32m+[m
+[32m+[m[32m      res.status(200).json(complaints);[m
+[32m+[m[32m    } catch (error) {[m
+[32m+[m[32m      console.error(error);[m
+[32m+[m
+[32m+[m[32m      res.status(500).json({[m
+[32m+[m[32m        message: "Failed to retrieve complaints.",[m
+[32m+[m[32m      });[m
+[32m+[m[32m    }[m
+[32m+[m[32m  },[m
+[32m+[m
+   // GET complaints for the authenticated user.[m
+   async getForUser([m
+     _req: Request,[m
+[36m@@ -136,4 +154,4 @@[m [mexport const complaintController = {[m
+       });[m
+     }[m
+   },[m
+[31m-};[m
+[32m+[m[32m};[m
+\ No newline at end of file[m
+[1mdiff --git a/apps/backend/src/api/v1/controllers/complaintUpdateController.ts b/apps/backend/src/api/v1/controllers/complaintUpdateController.ts[m
+[1mindex 4b8b28f..c3eff2d 100644[m
+[1m--- a/apps/backend/src/api/v1/controllers/complaintUpdateController.ts[m
+[1m+++ b/apps/backend/src/api/v1/controllers/complaintUpdateController.ts[m
+[36m@@ -1,4 +1,3 @@[m
+[31m-[m
+ import type { Request, Response } from "express";[m
+ [m
+ import {[m
+[36m@@ -32,9 +31,28 @@[m [mexport const complaintUpdateController = {[m
+     }[m
+   },[m
+ [m
+[31m-  // Existing administrator feedback functionality.[m
+[31m-  // The route remains disabled until admin authorization[m
+[31m-  // is implemented.[m
+[32m+[m[32m  // GET feedback submitted by the authenticated admin.[m
+[32m+[m[32m  async getForAdmin([m
+[32m+[m[32m    _req: Request,[m
+[32m+[m[32m    res: Response[m
+[32m+[m[32m  ): Promise<void> {[m
+[32m+[m[32m    try {[m
+[32m+[m[32m      const adminId = res.locals.appUser.id;[m
+[32m+[m
+[32m+[m[32m      const updates =[m
+[32m+[m[32m        await complaintUpdateService.getForAdmin(adminId);[m
+[32m+[m
+[32m+[m[32m      res.status(200).json(updates);[m
+[32m+[m[32m    } catch (error) {[m
+[32m+[m[32m      console.error(error);[m
+[32m+[m
+[32m+[m[32m      res.status(500).json({[m
+[32m+[m[32m        message: "Failed to retrieve administrator feedback.",[m
+[32m+[m[32m      });[m
+[32m+[m[32m    }[m
+[32m+[m[32m  },[m
+[32m+[m
+[32m+[m[32m  // POST administrator feedback.[m
+   async create([m
+     _req: Request,[m
+     res: Response[m
+[36m@@ -43,8 +61,13 @@[m [mexport const complaintUpdateController = {[m
+       const data =[m
+         res.locals.validatedData as CreateComplaintUpdate;[m
+ [m
+[32m+[m[32m      const adminId = res.locals.appUser.id;[m
+[32m+[m
+       const update =[m
+[31m-        await complaintUpdateService.create(data);[m
+[32m+[m[32m        await complaintUpdateService.create([m
+[32m+[m[32m          data,[m
+[32m+[m[32m          adminId[m
+[32m+[m[32m        );[m
+ [m
+       if (!update) {[m
+         res.status(404).json({[m
+[36m@@ -62,4 +85,4 @@[m [mexport const complaintUpdateController = {[m
+       });[m
+     }[m
+   },[m
+[31m-};[m
+[32m+[m[32m};[m
+\ No newline at end of file[m
+[1mdiff --git a/apps/backend/src/api/v1/routes/complaintRoutes.ts b/apps/backend/src/api/v1/routes/complaintRoutes.ts[m
+[1mindex 18cffb9..cd62960 100644[m
+[1m--- a/apps/backend/src/api/v1/routes/complaintRoutes.ts[m
+[1m+++ b/apps/backend/src/api/v1/routes/complaintRoutes.ts[m
+[36m@@ -1,4 +1,3 @@[m
+[31m-[m
+ import { Router } from "express";[m
+ [m
+ import {[m
+[36m@@ -12,15 +11,23 @@[m [mimport {[m
+   complaintParamsSchema,[m
+ } from "../validations/complaintSchema";[m
+ [m
+[31m-import { validateRequest } from "../validate";[m
+[32m+[m[32mimport { requireAdmin } from "../middleware/requireAdmin";[m
+ import { requireAppUser } from "../middleware/requireAppUser";[m
+[32m+[m[32mimport { validateRequest } from "../validate";[m
+ [m
+ const router = Router();[m
+ [m
+ // All complaint endpoints require authentication.[m
+ router.use(requireAppUser);[m
+ [m
+[31m-// Retrieve complaints.[m
+[32m+[m[32m// Retrieve all complaints for administrators.[m
+[32m+[m[32mrouter.get([m
+[32m+[m[32m  "/admin",[m
+[32m+[m[32m  requireAdmin,[m
+[32m+[m[32m  complaintController.getAllForAdmin[m
+[32m+[m[32m);[m
+[32m+[m
+[32m+[m[32m// Retrieve complaints owned by the authenticated user.[m
+ router.get([m
+   "/",[m
+   validateRequest(complaintQuerySchema, "query"),[m
+[36m@@ -50,4 +57,4 @@[m [mrouter.delete([m
+   complaintController.remove[m
+ );[m
+ [m
+[31m-export default router;[m
+[32m+[m[32mexport default router;[m
+\ No newline at end of file[m
+[1mdiff --git a/apps/backend/src/api/v1/routes/complaintUpdateRoutes.ts b/apps/backend/src/api/v1/routes/complaintUpdateRoutes.ts[m
+[1mindex 2d6b108..3c58adf 100644[m
+[1m--- a/apps/backend/src/api/v1/routes/complaintUpdateRoutes.ts[m
+[1m+++ b/apps/backend/src/api/v1/routes/complaintUpdateRoutes.ts[m
+[36m@@ 

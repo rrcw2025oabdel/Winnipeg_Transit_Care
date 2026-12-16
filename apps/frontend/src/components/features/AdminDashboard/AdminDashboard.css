@@ -1,0 +1,198 @@
+
+.admin-dashboard {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.5rem;
+  color: #263238;
+}
+
+.admin-dashboard-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin-dashboard h2,
+.admin-dashboard h3,
+.admin-dashboard h4 {
+  color: #003055;
+}
+
+.admin-dashboard-heading h2 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+}
+
+.admin-account-label {
+  display: inline-block;
+  background-color: #e8f0f7;
+  color: #003055;
+  padding: 0.4rem 0.8rem;
+  border-radius: 5px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.admin-statistics {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.admin-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem;
+  background-color: #ffffff;
+  border: 1px solid #dce3e8;
+  border-top: 4px solid #003055;
+  border-radius: 8px;
+}
+
+.admin-stat-card span {
+  font-size: 0.9rem;
+  color: #52616b;
+}
+
+.admin-stat-card strong {
+  font-size: 2rem;
+  color: #003055;
+}
+
+.admin-section {
+  margin-bottom: 2rem;
+}
+
+.admin-complaint-card,
+.admin-feedback-card {
+  background-color: #ffffff;
+  border: 1px solid #dce3e8;
+  border-left: 4px solid #f0a400;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-card-heading h4 {
+  margin: 0;
+}
+
+.admin-status-label {
+  background-color: #e8f0f7;
+  color: #003055;
+  padding: 0.35rem 0.7rem;
+  border-radius: 5px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.admin-archived-label {
+  background-color: #eeeeee;
+  color: #555555;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+.admin-dashboard .admin-status-form {
+  background-color: #f8f9fa;
+  border: 1px solid #dce3e8;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.admin-dashboard .admin-status-form form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-dashboard .admin-status-form form > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-dashboard .admin-status-form label {
+  font-weight: 600;
+  color: #003055;
+}
+
+.admin-dashboard .admin-status-form select,
+.admin-dashboard .admin-status-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  border: 1px solid #b9c5ce;
+  border-radius: 5px;
+  background-color: #ffffff;
+  color: #263238;
+  font: inherit;
+}
+
+.admin-dashboard .admin-status-form textarea {
+  resize: vertical;
+}
+
+.admin-dashboard button {
+  background-color: #003055;
+  color: #ffffff;
+  padding: 0.75rem 1.2rem;
+  border: none;
+  border-radius: 5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-dashboard button:hover:not(:disabled) {
+  background-color: #004a80;
+}
+
+.admin-dashboard button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-error {
+  color: #b91c1c;
+  background-color: #fef2f2;
+  padding: 0.75rem;
+  border-radius: 5px;
+}
+
+.admin-success {
+  color: #166534;
+  background-color: #f0fdf4;
+  padding: 0.75rem;
+  border-radius: 5px;
+}
+
+.admin-feedback-card small {
+  color: #52616b;
+}
+
+@media (max-width: 600px) {
+  .admin-dashboard {
+    padding: 1rem;
+  }
+
+  .admin-statistics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

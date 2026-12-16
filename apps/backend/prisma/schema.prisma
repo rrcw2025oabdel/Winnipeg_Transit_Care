@@ -16,13 +16,13 @@ datasource db {
 
 // Team - Application User
 model User {
-  id        Int      @id @default(autoincrement())
-  clerkId   String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  complaints Complaint[]
-  complaintDrafts ComplaintDraft[]
+  id           Int               @id @default(autoincrement())
+  clerkId      String            @unique
+  role         UserRole          @default(USER)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  complaints   Complaint[]
+  adminUpdates ComplaintUpdate[]
 }
 
 // Aubrey - Bus Route
@@ -76,9 +76,18 @@ model Complaint {
 model ComplaintUpdate {
   id          Int      @id @default(autoincrement())
   complaintId Int
+  adminId     Int?
   status      String
   adminNote   String
   createdAt   DateTime @default(now())
 
   complaint Complaint @relation(fields: [complaintId], references: [complaintId], onDelete: Cascade)
+  admin     User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([adminId])
+}
+
+enum UserRole {
+  USER
+  ADMIN
 }
