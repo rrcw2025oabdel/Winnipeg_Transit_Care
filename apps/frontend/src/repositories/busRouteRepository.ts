@@ -21,6 +21,10 @@ export const busRouteRepository = {
   async getAll(): Promise<BusRoute[]> {
     const response = await fetch(`${API_URL}`);
 
+      // TEMP DEBUG
+  console.log("URL:", API_URL, "Status:", response.status);
+  console.log("Body:", (await response.clone().text()).slice(0, 300));
+
     if (!response.ok) {
       throw new Error("Failed to fetch bus routes.");
     }

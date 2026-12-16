@@ -5,7 +5,7 @@ import { useBusRoutes } from "../../../hooks/useBusRoutes";
 import { useTransitMessage } from "../../../hooks/useTransitMessage";
 import { busRouteService } from "../../../services/busRouteService";
 import { useAuth, SignInButton } from "@clerk/react";
-
+import { favouriteService } from "../../../services/favouriteService";
 import "./busRoutes.css";
 
 
@@ -22,7 +22,7 @@ const emptyForm = {
 };
 
 function BusRoutes() {
-  const { isSignedIn } = useAuth();
+  const { isSignedIn, getToken } = useAuth();
   const isAdmin = isSignedIn;
   const {
     routes,
@@ -47,8 +47,28 @@ function BusRoutes() {
   useEffect(() => {
     if (!isSignedIn) {
       setFavourites([]);
+    return;
+  }
+
+    let cancelled = false
+
+    async function loadFavourites() {
+      try {
+        const token = await getToken();
+        if (!token) return;
+        const ids = await favouriteService.getAll(token);
+      } catch {
+        if (!cancelled) setError("Unable to load your favourites. Please sign in");
+      }
     }
-    }, [isSignedIn]);
+      
+    void loadFavourites();
+    return () => {
+      cancelled = true;
+    };
+  }, [isSignedIn, getToken]);
+
+
 
   // Update a form field
   function handleChange(

@@ -6,6 +6,7 @@ import corsOptions from "./config/cors";
 import complaintUpdateRoutes from "./api/v1/routes/complaintUpdateRoutes";
 import busRouteRoutes from "./api/v1/routes/busRouteRoutes";
 import complaintRoutes from "./api/v1/routes/complaintRoutes";
+import favouriteRoutes from "./api/v1/routes/busRoutesFavourites";
 
 const app = express();
 
@@ -48,9 +49,11 @@ app.use(
 
 // Bus route routes
 app.use("/api/v1/bus-routes", busRouteRoutes);
-
+app.use("/api/v1/favourites", favouriteRoutes);
 app.get("/", (_req, res) => {
   res.send("Back-end is running");
 });
+
+
 
 export default app;
