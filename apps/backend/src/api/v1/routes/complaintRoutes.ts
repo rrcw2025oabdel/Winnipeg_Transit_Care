@@ -10,6 +10,8 @@ import {
   archiveComplaintSchema,
   complaintQuerySchema,
   complaintParamsSchema,
+  saveComplaintDraftSchema,
+  draftParamsSchema,
 } from "../validations/complaintSchema";
 
 import { validateRequest } from "../validate";
@@ -19,6 +21,45 @@ const router = Router();
 
 // All complaint endpoints require authentication.
 router.use(requireAppUser);
+
+// Draft routes. These are declared before the "/:id" routes so that
+// "/drafts" is never mistaken for a complaint ID.
+// validateRequest keeps only the last validated data, so a draft ID
+// is validated first and then read from req.params in the controller.
+
+// Retrieve the user's drafts.
+router.get("/drafts", complaintController.getDrafts);
+
+// Save a new draft.
+router.post(
+  "/drafts",
+  validateRequest(saveComplaintDraftSchema),
+  complaintController.createDraft
+);
+
+// Save changes to an existing draft.
+router.put(
+  "/drafts/:id",
+  validateRequest(draftParamsSchema, "params"),
+  validateRequest(saveComplaintDraftSchema),
+  complaintController.updateDraft
+);
+
+// Submit a draft as a complaint.
+router.post(
+  "/drafts/:id/submit",
+  validateRequest(draftParamsSchema, "params"),
+  complaintController.submitDraft
+);
+
+// Discard a draft.
+router.delete(
+  "/drafts/:id",
+  validateRequest(draftParamsSchema, "params"),
+  complaintController.removeDraft
+);
+
+// Complaint routes.
 
 // Retrieve complaints.
 router.get(
