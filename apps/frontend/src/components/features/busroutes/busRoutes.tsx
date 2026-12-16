@@ -6,6 +6,7 @@ import { useTransitMessage } from "../../../hooks/useTransitMessage";
 import { busRouteService } from "../../../services/busRouteService";
 import { useAuth, SignInButton } from "@clerk/react";
 import { favouriteService } from "../../../services/favouriteService";
+import { useOptionalAppSession } from "../../../hooks/useAppSession";
 import "./busRoutes.css";
 
 
@@ -22,8 +23,9 @@ const emptyForm = {
 };
 
 function BusRoutes() {
-  const { isSignedIn, getToken } = useAuth();
-  const isAdmin = isSignedIn;
+  const { isSignedIn } = useAuth();
+  const session = useOptionalAppSession();
+  const isAdmin = session?.isAdmin ?? false;
   const {
     routes,
     loading,
@@ -39,36 +41,51 @@ function BusRoutes() {
     useState("All");
 
   const [favourites, setFavourites] = useState<number[]>([]);
+  const [favouritesBusy, setFavouritesBusy] = useState(false);
+  const [favouritesError, setFavouritesError] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  // Load favourites belonging to the authenticated user.
   useEffect(() => {
     if (!isSignedIn) {
       setFavourites([]);
-    return;
-  }
+      setFavouritesBusy(false);
+      setFavouritesError("");
+      return;
+    }
 
-    let cancelled = false
+    let cancelled = false;
 
     async function loadFavourites() {
+      setFavouritesBusy(true);
+      setFavouritesError("");
+
       try {
-        const token = await getToken();
-        if (!token) return;
-        const ids = await favouriteService.getAll(token);
+        const ids = await favouriteService.getAll();
+
+        if (!cancelled) {
+          setFavourites(ids);
+        }
       } catch {
-        if (!cancelled) setError("Unable to load your favourites. Please sign in");
+        if (!cancelled) {
+          setFavouritesError("Unable to load your favourites.");
+        }
+      } finally {
+        if (!cancelled) {
+          setFavouritesBusy(false);
+        }
       }
     }
-      
+
     void loadFavourites();
+
     return () => {
       cancelled = true;
     };
-  }, [isSignedIn, getToken]);
-
-
+  }, [isSignedIn, session?.userId]);
 
   // Update a form field
   function handleChange(
@@ -81,17 +98,31 @@ function BusRoutes() {
     }));
   }
 
-  // Add or remove a favourite route
-function toggleFavourite(id: number) {
-  if (!isSignedIn) return;
+  // Persist favourite routes for the authenticated user.
+  async function toggleFavourite(id: number) {
+    if (!isSignedIn || favouritesBusy) return;
 
-  setFavourites((current) =>
-    current.includes(id)
-      ? current.filter((item) => item !== id)
-      : [...current, id]
-  );
-}
-    
+    setFavouritesError("");
+    setFavouritesBusy(true);
+
+    try {
+      if (favourites.includes(id)) {
+        await favouriteService.remove(id);
+        setFavourites((current) => current.filter((item) => item !== id));
+      } else {
+        await favouriteService.add(id);
+        setFavourites((current) => [...current, id]);
+      }
+    } catch (cause) {
+      setFavouritesError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to update favourites."
+      );
+    } finally {
+      setFavouritesBusy(false);
+    }
+  }
 
   // Populate the form with the selected route
   function editRoute(route: BusRoute) {
@@ -285,6 +316,12 @@ function toggleFavourite(id: number) {
 
       <h2>Bus Routes</h2>
 
+      {favouritesError && (
+        <p role="alert" className="error">
+          {favouritesError}
+        </p>
+      )}
+
       <p>
         View Winnipeg Transit Bus Routes.
         Schedule data is for classroom testing.
@@ -306,6 +343,10 @@ function toggleFavourite(id: number) {
         <p role="alert" className="error">
           {loadError}
         </p>
+      )}
+
+      {error && (
+        <p role="alert" className="error">{error}</p>
       )}
 
       {/* Neighbourhood filter */}
@@ -343,12 +384,6 @@ function toggleFavourite(id: number) {
         <p className="form-description">
           Enter the route information and operating schedule.
         </p>
-
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
 
         <form className="route-form" onSubmit={handleSave}>
 
@@ -549,6 +584,7 @@ function toggleFavourite(id: number) {
                 <button
                   type="button"
                   className="favourite-button"
+                  disabled={favouritesBusy}
                   aria-pressed={isFavourite}
                   aria-label={
                     isFavourite

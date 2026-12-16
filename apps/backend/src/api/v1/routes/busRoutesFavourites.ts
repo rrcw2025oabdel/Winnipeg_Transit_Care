@@ -37,6 +37,12 @@ router.post("/:routeId", async (req, res, next) => {
       return;
     }
 
+    const route = await prisma.busRoute.findUnique({ where: { id: routeId } });
+    if (!route) {
+      res.status(404).json({ message: "Bus route not found." });
+      return;
+    }
+
     await prisma.favourite.upsert({
       where: { userId_routeId: { userId, routeId } },
       update: {},
@@ -57,8 +63,14 @@ router.delete("/:routeId", async (req, res, next) => {
       return;
     }
 
+    const routeId = Number(req.params.routeId);
+    if (!Number.isInteger(routeId) || routeId <= 0) {
+      res.status(400).json({ message: "Invalid route id" });
+      return;
+    }
+
     await prisma.favourite.deleteMany({
-      where: { userId, routeId: Number(req.params.routeId) },
+      where: { userId, routeId },
     });
     res.json({ ok: true });
   } catch (error) {

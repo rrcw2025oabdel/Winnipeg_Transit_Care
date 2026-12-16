@@ -135,17 +135,9 @@ Make sure the following tools are installed:
 - Docker Desktop
 - A Clerk account
 
-### 2. Install Dependencies
+Clone the GitHub repository and navigate to the project root before starting setup.
 
-Clone the GitHub repository and navigate to the project root.
-
-Install the dependencies for both workspaces:
-
-```bash
-npm install
-```
-
-### 3. Configure Clerk
+### 2. Configure Clerk
 
 - Create an account at https://clerk.com.
 - Create a Clerk application.
@@ -155,7 +147,7 @@ npm install
 
 The frontend and backend must use credentials from the same Clerk application.
 
-### 4. Configure Environment Variables
+### 3. Configure Environment Variables
 
 Copy `apps/frontend/.env.example` to `apps/frontend/.env`.
 
@@ -163,7 +155,7 @@ Configure the following variables:
 
 ```env
 VITE_API_BASE_URL=http://localhost:3000
-VITE_CLERK_PUBLISHABLE_KEY=pk_test_aHVtYmxlLWJ1Zy05NjM4LmNsZXJrLmFjY291bnRzLmRldiQ
+VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
 ```
 
 Copy `apps/backend/.env.example` to `apps/backend/.env`.
@@ -175,15 +167,25 @@ PORT=3000
 DATABASE_URL="postgresql://postgres:password@localhost:5433/transitcare_dev"
 DATABASE_URL_UNPOOLED="postgresql://postgres:password@localhost:5433/transitcare_dev"
 FRONTEND_URL="http://localhost:5173,http://localhost:5174"
-CLERK_PUBLISHABLE_KEY=pk_test_aHVtYmxlLWJ1Zy05NjM4LmNsZXJrLmFjY291bnRzLmRldiQ
-CLERK_SECRET_KEY=sk_test_tMH0XsJe6oR1sUSRgaSUnXoY9w7LsnC1yXGzFOdmt7
+CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+CLERK_SECRET_KEY=your_clerk_secret_key
 ```
 
 Replace the placeholder values with your actual credentials.
 
 The database username and password must match the values defined in `docker-compose.yaml`.
 
-Do not commit `.env` files or secret keys to GitHub.
+Do not commit `.env` files or secret keys to GitHub. Use the Clerk keys from your own application in the ignored environment files and configure deployment variables separately. Revoke any secret key that has previously been exposed, after replacing it in the environments that use it.
+
+### 4. Install Dependencies
+
+From the project root, after configuring both environment files, install dependencies. Prisma generation runs during installation and requires the database environment variables to be defined.
+
+Install the dependencies for both workspaces:
+
+```bash
+npm install
+```
 
 ### 5. Database Setup
 
@@ -217,6 +219,12 @@ Apply the existing database migrations:
 
 ```bash
 npx prisma migrate deploy
+```
+
+Populate the development database with the provided bus routes (the seed can be run again without creating duplicates):
+
+```bash
+npx prisma db seed
 ```
 
 Return to the project root:
@@ -272,6 +280,8 @@ Authenticated users can:
 - Archive and restore complaints.
 - Cancel newly submitted complaints.
 - View administrative feedback associated with their complaints.
+- Save, edit, discard and submit their own complaint drafts.
+- Save favourite bus routes and retrieve them after signing in again.
 - Sign out.
 
 Clerk manages authentication and session tokens.
@@ -280,7 +290,19 @@ The backend verifies the session token and automatically creates or retrieves th
 
 Protected complaint endpoints use the authenticated user's identity to enforce complaint ownership.
 
-Administrator authorization is handled separately.
+### Administrator setup
+
+New users have the `USER` role by default. For local testing, register and sign in with an account that you control so the backend creates its application User record. A trusted database administrator can then run `npx prisma studio` from `apps/backend`, find that User record and change its role to `ADMIN`. Sign out and sign in again after the role changes.
+
+Only administrators can manage bus routes, view all submitted complaints, update complaint statuses and view their own feedback history. A route already referenced by a complaint cannot be deleted because its complaint history must be preserved. Guests can still browse routes.
+
+Never grant the administrator role through a public registration form or share administrator credentials.
+
+### Sprint 5 individual contributions
+
+- Abdelhamid: administrator dashboard, role-based authorization and personalized administrator feedback history.
+- Aubrey: authenticated, persistent favourite bus routes and protected route management.
+- Keith: authenticated complaint drafts that can be saved, resumed, discarded or submitted.
 
 ### 8. Verify the Application
 

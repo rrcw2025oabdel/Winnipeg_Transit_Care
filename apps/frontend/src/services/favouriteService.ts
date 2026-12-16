@@ -1,30 +1,38 @@
-const API_URL = import.meta.env.VITE_API_URL;
+import { authenticatedFetch } from "../config/session";
 
-function authHeaders(token: string) {
-    return { Authorization: `Bearer ${token}` };
-}
+const API_URL =
+  `${import.meta.env.VITE_API_BASE_URL}/api/v1/favourites`;
 
 export const favouriteService = {
-    async getAll(token: string): Promise<number[]> {
-        const res = await fetch(`${API_URL}/favourites`, {
-      headers: authHeaders(token),
-        });
-        if (!res.ok) throw new Error("Unable to load favourites.");
-        return res.json();
-    },
+  async getAll(): Promise<number[]> {
+    const response = await authenticatedFetch(API_URL);
 
-    async add(routeId: number, token: string): Promise<void> {
-        const res = await fetch(`${API_URL}/favourites/${routeId}`, {
-            method: "POST",
-            headers: authHeaders(token),
-        });
-        if(!res.ok) throw new Error("Uneable to add favourite");
-        },
-        async remove(routeId: number, token: string): Promise<void> {
-            const res = await fetch(`${API_URL}/favourites/${routeId}`, {
-                method: "DELETE",
-                headers: authHeaders(token),
-            });
-            if (!res.ok) throw new Error("Unable to remove favourite");
-        },
-    };
+    if (!response.ok) {
+      throw new Error("Unable to load favourites.");
+    }
+
+    return response.json();
+  },
+
+  async add(routeId: number): Promise<void> {
+    const response = await authenticatedFetch(
+      `${API_URL}/${routeId}`,
+      { method: "POST" }
+    );
+
+    if (!response.ok) {
+      throw new Error("Unable to add favourite.");
+    }
+  },
+
+  async remove(routeId: number): Promise<void> {
+    const response = await authenticatedFetch(
+      `${API_URL}/${routeId}`,
+      { method: "DELETE" }
+    );
+
+    if (!response.ok) {
+      throw new Error("Unable to remove favourite.");
+    }
+  },
+};

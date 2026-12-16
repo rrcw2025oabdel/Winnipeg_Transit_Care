@@ -7,6 +7,8 @@ import {
 
 import {
   busRouteIdParams,
+  busRouteBody,
+  busRouteUpdateBody,
 } from "../validations/busRoutesSchema";
 
 import { validateRequest } from "../validate";
@@ -25,23 +27,30 @@ router.get(
   busRouteController.getById
 );
 
-// Administrative modifications are temporarily disabled.
-router.post("/", requireAppUser, requireAdmin, (_req, res) => {
-  res.status(403).json({
-    message: "Administrator access required.",
-  });
-});
+// Only authenticated administrators can modify routes.
+router.post(
+  "/",
+  requireAppUser,
+  requireAdmin,
+  validateRequest(busRouteBody),
+  busRouteController.create
+);
 
-router.put("/:id", requireAppUser, requireAdmin, (_req, res) => {
-  res.status(403).json({
-    message: "Administrator access required.",
-  });
-});
+router.put(
+  "/:id",
+  requireAppUser,
+  requireAdmin,
+  validateRequest(busRouteIdParams, "params"),
+  validateRequest(busRouteUpdateBody),
+  busRouteController.update
+);
 
-router.delete("/:id", requireAppUser, requireAdmin, (_req, res) => {
-  res.status(403).json({
-    message: "Administrator access required.",
-  });
-});
+router.delete(
+  "/:id",
+  requireAppUser,
+  requireAdmin,
+  validateRequest(busRouteIdParams, "params"),
+  busRouteController.delete
+);
 
 export default router;

@@ -1,8 +1,9 @@
 import prisma from "../../../config/prisma";
 
-import type {
-  CreateComplaint,
-  SaveComplaintDraft,
+import {
+  createComplaintSchema,
+  type CreateComplaint,
+  type SaveComplaintDraft,
 } from "../validations/complaintSchema";
 
 // Include the route's number and name so the front-end can show it as text.
@@ -41,6 +42,109 @@ async function routeExists(routeId: number | null | undefined) {
 }
 
 export const complaintService = {
+
+  // Drafts belong to the application user derived from the Clerk session.
+  async getDrafts(userId: number) {
+    return prisma.complaintDraft.findMany({
+      where: { userId },
+      orderBy: { updatedAt: "desc" },
+    });
+  },
+
+  async createDraft(userId: number, data: SaveComplaintDraft) {
+    if (!(await routeExists(data.routeId))) {
+      return { kind: "invalidRoute" } as const;
+    }
+
+    const draft = await prisma.complaintDraft.create({
+      data: {
+        userId,
+        routeId: data.routeId ?? null,
+        title: data.title,
+        description: data.description,
+      },
+    });
+
+    return { kind: "saved", draft } as const;
+  },
+
+  async updateDraft(draftId: number, userId: number, data: SaveComplaintDraft) {
+    if (!(await routeExists(data.routeId))) {
+      return { kind: "invalidRoute" } as const;
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const result = await tx.complaintDraft.updateMany({
+        where: { id: draftId, userId },
+        data: {
+          routeId: data.routeId ?? null,
+          title: data.title,
+          description: data.description,
+        },
+      });
+
+      if (result.count === 0) {
+        return { kind: "notFound" } as const;
+      }
+
+      const draft = await tx.complaintDraft.findFirst({
+        where: { id: draftId, userId },
+      });
+
+      if (!draft) {
+        return { kind: "notFound" } as const;
+      }
+
+      return { kind: "saved", draft } as const;
+    });
+  },
+
+  async removeDraft(draftId: number, userId: number) {
+    const result = await prisma.complaintDraft.deleteMany({
+      where: { id: draftId, userId },
+    });
+    return result.count > 0;
+  },
+
+  // Submitting converts the draft into a complaint in one transaction.
+  async submitDraft(draftId: number, userId: number) {
+    return prisma.$transaction(async (tx) => {
+      const draft = await tx.complaintDraft.findFirst({
+        where: { id: draftId, userId },
+      });
+
+      if (!draft) {
+        return { kind: "notFound" } as const;
+      }
+
+      const result = createComplaintSchema.safeParse({
+        userId,
+        routeId: draft.routeId,
+        title: draft.title,
+        description: draft.description,
+      });
+
+      if (!result.success) {
+        return { kind: "incomplete" } as const;
+      }
+
+      // Only one concurrent submission can consume the same draft.
+      const removed = await tx.complaintDraft.deleteMany({
+        where: { id: draftId, userId, updatedAt: draft.updatedAt },
+      });
+
+      if (removed.count === 0) {
+        return { kind: "changed" } as const;
+      }
+
+      const complaint = await tx.complaint.create({
+        data: { ...result.data, status: "Submitted" },
+        include: withRoute,
+      });
+
+      return { kind: "submitted", complaint: toResponse(complaint) } as const;
+    });
+  },
 
   // Retrieve all complaints for administrators.
   async getAllForAdmin() {
