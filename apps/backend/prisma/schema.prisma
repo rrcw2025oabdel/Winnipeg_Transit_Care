@@ -22,9 +22,11 @@ model User {
   updatedAt DateTime @updatedAt
 
   complaints Complaint[]
+  complaintDrafts ComplaintDraft[]
 }
 
 // Aubrey - Bus Route
+// Keith - Added complaintDrafts to BusRoute
 model BusRoute {
   id            Int     @id @default(autoincrement())
   routeNumber   String  @unique
@@ -38,6 +40,7 @@ model BusRoute {
 
   stops      BusStop[]
   complaints Complaint[]
+  complaintDrafts ComplaintDraft[]
 }
 
 // Aubrey - Bus Stop
