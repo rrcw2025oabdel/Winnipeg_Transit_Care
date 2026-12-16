@@ -111,8 +111,12 @@ export const busRouteService = {
                 weekday: data.weekday ?? existingRoute.weekday,
                 weekend: data.weekend ?? existingRoute.weekend,
                 time: data.time ?? existingRoute.time,
-                busNumber: data.busNumber ?? existingRoute.busNumber,
-                neighbourhood: data.neighbourhood ?? existingRoute.neighbourhood,
+                busNumber: data.busNumber === undefined ? existingRoute.busNumber : data.busNumber,
+                neighbourhood: data.neighbourhood === undefined ? existingRoute.neighbourhood : data.neighbourhood,
+                stops: data.stops === undefined ? undefined : {
+                    deleteMany: {},
+                    create: data.stops.map((stop) => ({ busStopNumber: stop.busStopNumber })),
+                },
             },
             include: routeInclude,
         });
@@ -120,16 +124,20 @@ export const busRouteService = {
         return toFrontEnd(updatedRoute);
     },
 
-    async delete(id: number): Promise<boolean> {
-        try {
-            await prisma.busRoute.delete({
-                where: { id },
-            });
-            return true;
-        } catch (error) {
-            console.error("Error deleting bus route:", error);
-            return false;
-        }
+    async delete(id: number): Promise<"deleted" | "notFound" | "hasComplaints"> {
+        // Keep historical complaints intact and remove child records atomically.
+        return prisma.$transaction(async (tx) => {
+            const route = await tx.busRoute.findUnique({ where: { id } });
+            if (!route) return "notFound";
+
+            const complaintCount = await tx.complaint.count({ where: { routeId: id } });
+            if (complaintCount > 0) return "hasComplaints";
+
+            await tx.busStop.deleteMany({ where: { routeId: id } });
+            await tx.favourite.deleteMany({ where: { routeId: id } });
+            await tx.busRoute.delete({ where: { id } });
+
+            return "deleted";
+        });
     },
 }
-

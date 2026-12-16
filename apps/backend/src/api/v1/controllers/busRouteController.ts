@@ -59,6 +59,10 @@ export const busRouteController = {
             }
             res.status(200).json(busRoute);
         } catch (error) {
+            if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+                res.status(409).json({ message: "Bus route or stop already exists." });
+                return;
+            }
             console.error(error);
             res.status(500).json({ message: "Failed to update bus route." });
         }
@@ -68,13 +72,21 @@ export const busRouteController = {
     async delete(req: Request, res: Response): Promise<void> {
         try {
             const id = Number(req.params.id);
-            const success = await busRouteService.delete(id);
-            if (!success) {
+            const result = await busRouteService.delete(id);
+            if (result === "notFound") {
                 res.status(404).json({ message: "Bus route not found." });
+                return;
+            }
+            if (result === "hasComplaints") {
+                res.status(409).json({ message: "This route has complaints and cannot be deleted." });
                 return;
             }
             res.status(204).send();
         } catch (error) {
+            if (typeof error === "object" && error !== null && "code" in error && error.code === "P2003") {
+                res.status(409).json({ message: "This route has related records and cannot be deleted." });
+                return;
+            }
             console.error(error);
             res.status(500).json({ message: "Failed to delete bus route." });
         }

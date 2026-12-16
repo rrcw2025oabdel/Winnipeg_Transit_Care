@@ -9,6 +9,8 @@ import {
   archiveComplaintSchema,
   complaintQuerySchema,
   complaintParamsSchema,
+  saveComplaintDraftSchema,
+  draftParamsSchema,
 } from "../validations/complaintSchema";
 
 import { requireAdmin } from "../middleware/requireAdmin";
@@ -19,6 +21,34 @@ const router = Router();
 
 // All complaint endpoints require authentication.
 router.use(requireAppUser);
+
+// Drafts must be registered before the general complaint ID routes.
+router.get("/drafts", complaintController.getDrafts);
+
+router.post(
+  "/drafts",
+  validateRequest(saveComplaintDraftSchema),
+  complaintController.createDraft
+);
+
+router.put(
+  "/drafts/:id",
+  validateRequest(draftParamsSchema, "params"),
+  validateRequest(saveComplaintDraftSchema),
+  complaintController.updateDraft
+);
+
+router.delete(
+  "/drafts/:id",
+  validateRequest(draftParamsSchema, "params"),
+  complaintController.removeDraft
+);
+
+router.post(
+  "/drafts/:id/submit",
+  validateRequest(draftParamsSchema, "params"),
+  complaintController.submitDraft
+);
 
 // Retrieve all complaints for administrators.
 router.get(
