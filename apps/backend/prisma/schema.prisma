@@ -52,6 +52,16 @@ model BusStop {
   @@unique([routeId, busStopNumber])
 }
 
+// Aubrey - Favourite routes
+model Favourite {
+  id          Int      @id @default(autoincrement())
+  userId      String
+  routeId     Int
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, routeId])
+}
+
 // Keith - Complaint
 model Complaint {
   complaintId Int      @id @default(autoincrement())

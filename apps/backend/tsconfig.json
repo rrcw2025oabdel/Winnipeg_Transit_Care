@@ -1,4 +1,3 @@
-
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
@@ -9,5 +8,5 @@
     "types": ["node"],
     "ignoreDeprecations": "6.0"
   },
-  "include": ["src", "../frontend/src/services/favouriteService.ts"]
+  "include": ["src"]
 }
