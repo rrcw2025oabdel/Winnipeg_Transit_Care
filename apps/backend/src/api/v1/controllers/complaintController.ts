@@ -7,6 +7,7 @@ import {
 import type {
   CreateComplaint,
   ArchiveComplaint,
+  SaveComplaintDraft,
 } from "../validations/complaintSchema";
 
 export const complaintController = {

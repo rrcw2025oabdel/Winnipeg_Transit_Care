@@ -9,6 +9,8 @@ import {
   archiveComplaintSchema,
   complaintQuerySchema,
   complaintParamsSchema,
+  saveComplaintDraftSchema,
+  draftParamsSchema,
 } from "../validations/complaintSchema";
 
 import { requireAdmin } from "../middleware/requireAdmin";

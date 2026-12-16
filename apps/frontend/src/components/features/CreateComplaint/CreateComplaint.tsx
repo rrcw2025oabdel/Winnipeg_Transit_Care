@@ -3,23 +3,31 @@ import {
   type FormEvent,
 } from "react";
 
-import type { Complaint } from "../../../types/complaint";
+import type {
+  Complaint,
+  ComplaintDraft,
+} from "../../../types/complaint";
 
 import { useAppSession } from "../../../hooks/useAppSession";
 
-import { useComplaints } from "../../../hooks/useComplaints";
+import {
+  useComplaints,
+  useComplaintDrafts,
+} from "../../../hooks/useComplaints";
 import { useBusRoutes } from "../../../hooks/useBusRoutes";
 import { useTransitMessage } from "../../../hooks/useTransitMessage";
 
 import { complaintService } from "../../../services/complaintService";
 
 /**
- * Hooks supply shared complaints, routes and banner text.
+ * Hooks supply shared complaints, drafts, routes and banner text.
  *
- * complaintService owns business validation and commands.
+ * complaintService owns business validation and commands,
+ * including saving, submitting and discarding drafts.
  * Repositories own resource storage.
  *
- * Draft fields, preview and feedback remain local UI state.
+ * Form fields, preview and feedback remain local UI state.
+ * draftId is the saved draft currently being edited (null for a new complaint).
  */
 
 function CreateComplaint() {
@@ -30,6 +38,12 @@ function CreateComplaint() {
     loading: complaintsLoading,
     error: complaintsError,
   } = useComplaints(currentUserId);
+
+  const {
+    drafts,
+    loading: draftsLoading,
+    error: draftsError,
+  } = useComplaintDrafts(currentUserId);
 
   const {
     routes,
@@ -52,7 +66,13 @@ function CreateComplaint() {
   const [description, setDescription] =
     useState("");
 
+  const [draftId, setDraftId] =
+    useState<number | null>(null);
+
   const [error, setError] =
+    useState("");
+
+  const [notice, setNotice] =
     useState("");
 
   const [saving, setSaving] =
@@ -67,12 +87,83 @@ function CreateComplaint() {
 
   const routeLabel = routes.find((r) => r.id === routeId);
 
+  // Empties the form and stops editing any draft.
+  function resetForm() {
+    setTitle("");
+    setDescription("");
+    setSelectedRouteId(null);
+    setDraftId(null);
+  }
+
+  // Loads a saved draft into the form to continue editing.
+  function loadDraft(draft: ComplaintDraft) {
+    setError("");
+    setNotice("");
+    setDraftId(draft.id);
+    setSelectedRouteId(draft.routeId);
+    setTitle(draft.title);
+    setDescription(draft.description);
+  }
+
+  async function handleSaveDraft() {
+    setError("");
+    setNotice("");
+    setSaving(true);
+
+    try {
+      const saved = await complaintService.saveDraft(
+        {
+          routeId: routeId ?? null,
+          title,
+          description,
+        },
+        draftId ?? undefined
+      );
+
+      setDraftId(saved.id);
+      setNotice("Draft saved. You can continue editing it later.");
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to save draft."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDiscardDraft(id: number) {
+    setError("");
+    setNotice("");
+    setSaving(true);
+
+    try {
+      await complaintService.discardDraft(id);
+
+      if (id === draftId) {
+        resetForm();
+      }
+
+      setNotice("Draft discarded.");
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to discard draft."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
 
     setError("");
+    setNotice("");
 
     if (routeId === undefined) {
       setError("No route selected.");
@@ -82,19 +173,28 @@ function CreateComplaint() {
     setSaving(true);
 
     try {
-      const created =
-        await complaintService.create({
+      let created: Complaint;
+
+      if (draftId !== null) {
+        // Save the latest edits, then turn the draft into a complaint.
+        await complaintService.saveDraft(
+          { routeId, title, description },
+          draftId
+        );
+
+        created = await complaintService.submitDraft(draftId);
+      } else {
+        created = await complaintService.create({
           userId: currentUserId,
           routeId,
           title,
           description,
         });
+      }
 
       setLatestComplaint(created);
 
-      setTitle("");
-      setDescription("");
-      setSelectedRouteId(null);
+      resetForm();
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -144,6 +244,67 @@ function CreateComplaint() {
       {(error || routesError || complaintsError) && (
         <p role="alert">
           {error || routesError || complaintsError}
+        </p>
+      )}
+
+      {notice && <p role="status">{notice}</p>}
+
+      <div className="complaint-drafts">
+        <h3>My Drafts</h3>
+
+        {draftsLoading && <p>Loading drafts...</p>}
+
+        {draftsError && (
+          <p role="alert">{draftsError}</p>
+        )}
+
+        {!draftsLoading &&
+          !draftsError &&
+          drafts.length === 0 && (
+            <p>No saved drafts.</p>
+          )}
+
+        <ul>
+          {drafts.map((draft) => (
+            <li key={draft.id}>
+              <strong>
+                {draft.title || "(untitled)"}
+              </strong>
+              {" — last saved "}
+              {new Date(draft.updatedAt).toLocaleString()}
+
+              <button
+                type="button"
+                onClick={() => loadDraft(draft)}
+                disabled={saving}
+              >
+                Continue Editing
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  void handleDiscardDraft(draft.id);
+                }}
+                disabled={saving}
+              >
+                Discard
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {draftId !== null && (
+        <p>
+          You are editing a saved draft.{" "}
+          <button
+            type="button"
+            onClick={resetForm}
+            disabled={saving}
+          >
+            Start a New Complaint
+          </button>
         </p>
       )}
 
@@ -204,6 +365,16 @@ function CreateComplaint() {
             required
           />
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            void handleSaveDraft();
+          }}
+          disabled={saving || routesLoading}
+        >
+          {saving ? "Saving..." : "Save Draft"}
+        </button>
 
         <button
           type="submit"

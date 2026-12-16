@@ -25,3 +25,20 @@ export interface CreateComplaint {
   title: string;
   description?: string;
 }
+
+// An unfinished complaint saved by the user to continue editing later.
+export interface ComplaintDraft {
+  id: number;
+  userId: number;
+  routeId: number | null;
+  title: string;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SaveComplaintDraft {
+  routeId: number | null;
+  title: string;
+  description: string;
+}

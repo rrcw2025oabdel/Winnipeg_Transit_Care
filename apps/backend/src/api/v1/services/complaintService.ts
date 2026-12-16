@@ -2,6 +2,7 @@ import prisma from "../../../config/prisma";
 
 import type {
   CreateComplaint,
+  SaveComplaintDraft,
 } from "../validations/complaintSchema";
 
 // Include the route's number and name so the front-end can show it as text.
@@ -24,6 +25,19 @@ function toResponse<
     ...rest,
     route: `${route.routeNumber} - ${route.routeName}`,
   };
+}
+
+// Checks that a chosen bus route exists (a draft may have no route yet).
+async function routeExists(routeId: number | null | undefined) {
+  if (routeId === null || routeId === undefined) {
+    return true;
+  }
+
+  const route = await prisma.busRoute.findUnique({
+    where: { id: routeId },
+  });
+
+  return route !== null;
 }
 
 export const complaintService = {

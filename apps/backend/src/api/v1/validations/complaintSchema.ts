@@ -35,9 +35,42 @@ export const complaintParamsSchema = z.object({
   id: positiveIdFromString("Complaint ID must be a positive integer."),
 });
 
+// Validate saving a draft. A draft may be unfinished, so the route
+// is optional and the text may be partly empty, but it cannot be
+// completely blank.
+export const saveComplaintDraftSchema = z
+  .object({
+    routeId: z.number().int().positive().nullable().optional(),
+
+    title: z
+      .string()
+      .max(150, "Title must be 150 characters or fewer.")
+      .default(""),
+
+    description: z
+      .string()
+      .max(2000, "Description must be 2000 characters or fewer.")
+      .default(""),
+  })
+  .refine(
+    (draft) =>
+      draft.title.trim() !== "" ||
+      draft.description.trim() !== "",
+    {
+      message: "Add a title or description before saving a draft.",
+    }
+  );
+
+// Validate the draft ID from the URL.
+export const draftParamsSchema = z.object({
+  id: positiveIdFromString("Draft ID must be a positive integer."),
+});
+
 // Generate TypeScript types from the schemas.
 export type CreateComplaint = z.infer<typeof createComplaintSchema>;
 
 export type ArchiveComplaint = z.infer<typeof archiveComplaintSchema>;
 
 export type ComplaintQuery = z.infer<typeof complaintQuerySchema>;
+
+export type SaveComplaintDraft = z.infer<typeof saveComplaintDraftSchema>;
